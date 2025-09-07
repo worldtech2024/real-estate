@@ -1,0 +1,23 @@
+<?php
+
+namespace App\Models;
+
+use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
+
+class Notification extends Model
+{
+    protected $fillable = [
+        'user_id',
+        'title_en',
+        'title_ar',
+        'description_en',
+        'description_ar',
+        'is_read',
+    ];
+
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
+}
