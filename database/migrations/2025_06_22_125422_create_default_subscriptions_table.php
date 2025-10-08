@@ -14,7 +14,6 @@ return new class extends Migration {
             $table->id();
             $table->integer('amount');
             $table->enum('type', ['bankEmployee', 'other']);
-            
             $table->timestamps();
         });
     }

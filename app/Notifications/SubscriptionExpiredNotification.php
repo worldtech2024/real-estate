@@ -40,10 +40,11 @@ class SubscriptionExpiredNotification extends Notification
             )
         ))->custom([
                     'android' => [
-                        'notification' => ['color' => '#FF0000'],
+                        'notification' => ['color' => '#89CFF0'],
                         'fcm_options' => ['analytics_label' => 'subscription_expired'],
                     ],
                     'apns' => [
+                        'notification' => ['color' => '#89CFF0'],
                         'fcm_options' => ['analytics_label' => 'subscription_expired'],
                     ],
                 ]);

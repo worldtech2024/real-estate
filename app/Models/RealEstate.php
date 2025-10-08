@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use App\Models\Deal;
 use App\Models\User;
 use App\Models\Gallery;
 use App\Models\Category;
+use App\Models\Favorite;
 use Illuminate\Database\Eloquent\Model;
 
 class RealEstate extends Model
@@ -15,7 +17,8 @@ class RealEstate extends Model
     protected $fillable = [
         'user_id',
         'category_id',
-        'buildNumber',
+        'deal_id',
+        'buildOfRealEstate',
         'title',
         'description',
         'type',
@@ -41,10 +44,13 @@ class RealEstate extends Model
     ];
 
 
+
     public function category()
     {
         return $this->belongsTo(Category::class);
     }
+
+
 
     public function user()
     {
@@ -56,9 +62,9 @@ class RealEstate extends Model
         return $this->hasMany(Gallery::class);
     }
 
-    protected function buildNumber()
+    protected function buildOfRealEstate()
     {
-        return $this->buildNumber;
+        return $this->buildOfRealEstate;
     }
 
     protected static function boot()
@@ -66,22 +72,35 @@ class RealEstate extends Model
         parent::boot();
 
         static::creating(function ($realEstate) {
-            $realEstate->buildNumber = self::generateUniqueNineDigitNumber();
+            $realEstate->buildOfRealEstate = self::generateUniqueNineDigitNumber();
         });
     }
 
     private static function generateUniqueNineDigitNumber()
     {
         do {
-            $buildNumber = random_int(100000000, 999999999);
-        } while (self::buildNumberExists($buildNumber));
+            $buildOfRealEstate = random_int(100000000, 999999999);
+        } while (self::buildOfRealEstateExists($buildOfRealEstate));
 
-        return $buildNumber;
+        return $buildOfRealEstate;
     }
 
-    private static function buildNumberExists($buildNumber)
+    private static function buildOfRealEstateExists($buildOfRealEstate)
     {
-        return self::where('buildNumber', $buildNumber)->exists();
+        return self::where('buildOfRealEstate', $buildOfRealEstate)->exists();
     }
+
+
+    public function favorites()
+    {
+        return $this->hasMany(Favorite::class);
+    }
+
+    public function deal()
+    {
+        return $this->belongsTo(Deal::class);
+    }
+
+
 
 }

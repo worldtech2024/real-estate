@@ -3,9 +3,14 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Models\Bank;
+use App\Models\Deal;
+use App\Models\Category;
+use App\Models\Favorite;
 use App\Models\RealEstate;
 use App\Models\Notification;
 use App\Models\Subscription;
+use App\Models\RequestAdvance;
 use Laravel\Sanctum\HasApiTokens;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -31,9 +36,11 @@ class User extends Authenticatable
         'is_verify',
         'fcm_token',
         'bank_id',
-        'date_subscription',
+        'date_subscribe',
         'role',
-        'address',
+        'city',
+        'region',
+        'neighborhood',
         'crNumber',
         'valNumber',
         'nafazeNumber',
@@ -75,6 +82,37 @@ class User extends Authenticatable
     public function subscription()
     {
         return $this->hasOne(Subscription::class)->latest();
+    }
+
+    public function category()
+    {
+        return $this->belongsTo(Category::class);
+    }
+
+    public function deals()
+    {
+        return $this->hasMany(Deal::class);
+    }
+
+    public function bank()
+    {
+        return $this->belongsTo(Bank::class);
+    }
+
+
+    public function favorite()
+    {
+        return $this->hasMany(Favorite::class);
+    }
+
+    public function client()
+    {
+        return $this->hasMany(RequestAdvance::class, 'client_id');
+    }
+
+    public function bankEmployee()
+    {
+        return $this->hasMany(RequestAdvance::class, 'bank_employee_id');
     }
 
 

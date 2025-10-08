@@ -7,6 +7,7 @@ use App\Models\User;
 // use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use App\Models\Deal;
 
 class DatabaseSeeder extends Seeder
 {
@@ -15,8 +16,9 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
-        Admin::factory(1)->create();
+        // User::factory(100)->create();
+        // Admin::factory(1)->create();
+        Deal::factory(15)->create();
 
     }
 }

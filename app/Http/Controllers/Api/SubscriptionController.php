@@ -2,7 +2,11 @@
 
 namespace App\Http\Controllers\Api;
 
+use Exception;
+use Carbon\Carbon;
+use App\Models\Bank;
 use App\Models\User;
+use App\Models\RealEstate;
 use App\Trait\ApiResponse;
 use App\Models\Subscription;
 use Illuminate\Http\Request;
@@ -10,125 +14,219 @@ use App\Models\DefaultSubscription;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
 use Illuminate\Support\Facades\Auth;
+use App\Http\Resources\CustomerResource;
+use App\Http\Resources\SubscriptionResource;
 use App\Http\Resources\DefaultSubscriptionResource;
+use MyFatoorah\Library\API\Payment\MyFatoorahPayment;
+use MyFatoorah\Library\API\Payment\MyFatoorahPaymentStatus;
 
 class SubscriptionController extends Controller
 {
-    public function offices()
+
+    public $mfConfig = [];
+    public function __construct()
     {
-        $users = User::where('role', 'office')->get();
-        return ApiResponse::sendResponse(true, 'Data Retrieve Successfully', UserResource::collection($users));
-    }
-    public function marketers()
-    {
-        $users = User::where('role', 'marketer')->get();
-        return ApiResponse::sendResponse(true, 'Data Retrieve Successfully', UserResource::collection($users));
-    }
-    public function bankEmployees()
-    {
-        $users = User::where('role', 'bankEmployee')->get();
-        return ApiResponse::sendResponse(true, 'Data Retrieve Successfully', UserResource::collection($users));
+        $this->mfConfig = [
+            'apiKey'      => config('myfatoorah.api_key'),
+            'isTest'      => config('myfatoorah.test_mode'),
+            'countryCode' => config('myfatoorah.country_iso'),
+        ];
     }
 
-    public function subscriptions()
-    {
-        $subscriptions = DefaultSubscription::get();
-        return ApiResponse::sendResponse(true, 'Data Retrieve Successfully', DefaultSubscriptionResource::collection($subscriptions));
-    }
-
-
-    public function store()
-    {
-        $data = request()->validate([
-            'amount' => 'required|numeric',
-            'type' => 'required|in:other,bankEmployee',
-        ]);
-        $subscription = DefaultSubscription::create($data);
-        return ApiResponse::sendResponse(true, 'Data Created Successfully', new DefaultSubscriptionResource($subscription));
-
-    }
-
-    public function update(Request $request, DefaultSubscription $defaultSubscription)
-    {
-        $amount = $request->amount;
-        $defaultSubscription->update([
-            'amount' => $amount
-        ]);
-        return ApiResponse::sendResponse(true, 'Data Updated Successfully', $defaultSubscription);
-    }
-
-
+    // User
     public function mySubscription(Request $request)
     {
         $user = Auth::user();
 
-        $subscription = $user->subscription;
-        $defaultSubscription = $subscription?->defaultSubscription;
-
-        if (!$subscription || !$defaultSubscription) {
-            return ApiResponse::sendResponse(false, 'No active subscription found');
+        if (in_array($user->role, ['user', 'owner', 'company'])) {
+            return ApiResponse::errorResponse(false, 'هذا الدور غير مسموح له بالاشتراك.');
         }
 
-        // حساب الأيام المتبقية
-        $totalDays = $subscription->duration ?? 30;
-        $startDate = $subscription->created_at;
-        $daysPassed = now()->diffInDays($startDate);
-        $daysLeft = max($totalDays - $daysPassed, 0);
-        $percentage = round(($daysLeft / $totalDays) * 100);
-
-        return ApiResponse::sendResponse(true, 'Subscription retrieved successfully', [
-            'current_subscription' => [
-                'price' => $subscription->price,
-                'duration' => $totalDays,
-                'remaining_days' => $daysLeft,
-                'progress' => $percentage,
-            ],
-            'subscription_details' => [
-                'type' => $defaultSubscription->type,
-                'amount' => $defaultSubscription->amount,
-            ],
-        ]);
-    }
-
-
-
-
-    public function renewSubscription(Request $request)
-    {
-        $user = Auth::user();
-        // تحويل نوع الدور إلى نوع الاشتراك
-        $role = $user->role;
-        $type = in_array($role, ['bankEmployee']) ? 'bankEmployee' : 'other';
-
+        $type = in_array($user->role, ['bankEmployee']) ? 'bankEmployee' : 'other';
         $defaultSubscription = DefaultSubscription::where('type', $type)->first();
 
         if (!$defaultSubscription) {
-            return ApiResponse::sendResponse(false, 'لم يتم العثور على اشتراك افتراضي لهذا النوع.');
+            return ApiResponse::errorResponse(false, 'لم يتم العثور على اشتراك افتراضي لهذا النوع.');
         }
 
-        if ($user->date_subscribe) {
-            $daysPassed = now()->diffInDays($user->date_subscribe);
+        $totalDays = 30;
+        $price = $defaultSubscription->amount;
 
-            if ($daysPassed < 30) {
-                $daysLeft = 30 - $daysPassed;
-                return ApiResponse::sendResponse(false, "لا يمكنك التجديد الآن. متبقٍ {$daysLeft} يوم على انتهاء الاشتراك الحالي.");
-            }
+        if (!$user->date_subscribe) {
+            return ApiResponse::sendResponse(true, 'لا يوجد لديك اشتراك حالي.');
         }
+        $subscriptionStart = Carbon::parse($user->date_subscribe);
+        $expireDate = $subscriptionStart->copy()->addDays($totalDays);
 
-        $now = now();
+        $isActive = now()->lt($expireDate);
 
-        $user->update([
-            'date_subscribe' => $now
+        $daysLeft   = $isActive ? now()->diffInDays($expireDate, true) : 0;
+        $daysPassed = $isActive ? $totalDays - $daysLeft : $totalDays;
+        $percentage = $isActive ? round(($daysPassed / $totalDays) * 100, 2) : 100;
+
+        return ApiResponse::sendResponse(true, 'Subscription retrieved successfully', [
+            'currentSubscription' => [
+                'price' => $price,
+                'duration' => $totalDays,
+                'remainingDays' => round($daysLeft, 1),
+                'progress' => $percentage,
+                'expireDate' => $expireDate->toDateString(),
+                'isActive' => $isActive,
+            ],
         ]);
-
-        Subscription::create([
-            'user_id' => $user->id,
-            'default_subscription_id' => $defaultSubscription->id,
-            'date_subscribe' => $now,
-        ]);
-
-        return ApiResponse::sendResponse(true, 'تم تجديد الاشتراك بنجاح.');
     }
+    public function checkOrCreateSubscription(Request $request)
+    {
+        $user = Auth::user();
+
+        $type = in_array($user->role, ['bankEmployee']) ? 'bankEmployee' : 'other';
+        $defaultSubscription = DefaultSubscription::where('type', $type)->first();
+
+        if (!$defaultSubscription) {
+            return ApiResponse::errorResponse(false, 'لم يتم العثور على اشتراك افتراضي لهذا النوع.');
+        }
+
+        $lastSubscription = $user->date_subscribe;
+
+        if (!$lastSubscription) {
+            return $this->createInvoice($user, $defaultSubscription);
+        }
+        $expireDate = Carbon::parse($lastSubscription)->addDays(30);
+        if (now()->greaterThanOrEqualTo($expireDate)) {
+            return $this->createInvoice($user, $defaultSubscription);
+        }
+        $daysLeft = now()->diffInDays($expireDate, true);
+        $daysLeft = round($daysLeft, 0);
+        return ApiResponse::sendResponse(true, "اشتراكك مازال ساري. متبقٍ {$daysLeft} يوم على انتهائه.");
+    }
+
+    private function createInvoice($user, $defaultSubscription)
+    {
+        try {
+            $orderId = uniqid("sub_" . $user->id . "_");
+            $callbackURL = route('myfatoorah.callback');
+
+            $mfObj   = new MyFatoorahPayment($this->mfConfig);
+            $payment = $mfObj->getInvoiceURL([
+                'CustomerName'       => $user->name,
+                'InvoiceValue'       => $defaultSubscription->amount,
+                'DisplayCurrencyIso' => 'SAR',
+                'CustomerEmail'      => $user->email ?? 'noemail@test.com',
+                'CallBackUrl'        => $callbackURL,
+                'ErrorUrl'           => $callbackURL,
+                'MobileCountryCode'  => '+966',
+                'CustomerMobile'     => $user->phone ?? '000000000',
+                'Language'           => 'ar',
+                'CustomerReference'  => $orderId,
+            ], 0, $orderId);
+
+            return ApiResponse::sendResponse(true, 'تم إنشاء فاتورة الاشتراك بنجاح', [
+                'payment_url' => $payment['invoiceURL']
+            ]);
+        } catch (\Exception $ex) {
+            return ApiResponse::errorResponse(false, 'فشل في إنشاء الفاتورة: ' . $ex->getMessage());
+        }
+    }
+    public function callback(Request $request)
+    {
+        try {
+            $paymentId = $request->paymentId;
+
+            $mfObj = new MyFatoorahPaymentStatus($this->mfConfig);
+            $data  = $mfObj->getPaymentStatus($paymentId, 'PaymentId');
+
+            if ($data->InvoiceStatus == 'Paid') {
+                $reference = $data->CustomerReference;
+                $userId = explode("_", $reference)[1] ?? null;
+                $user = User::find($userId);
+
+                if (!$user) {
+                    return ApiResponse::errorResponse(false, 'المستخدم غير موجود.');
+                }
+
+                $invoiceValue = floatval(
+                    preg_replace('/[^\d.]/', '', $data->InvoiceDisplayValue)
+                );
+                $defaultSubscription = DefaultSubscription::firstWhere('amount', $invoiceValue);
+
+                $subscription = Subscription::create([
+                    'user_id' => $user->id,
+                    'default_subscription_id' => $defaultSubscription->id ?? null,
+                    'date_subscribe' => now(),
+                    'paid' => 'paid',
+                ]);
+                $user->update(['date_subscribe' => now()]);
+
+                return view('payment.success', compact('subscription'));
+            }
+
+            return view('payment.fail');
+        } catch (Exception $ex) {
+            return ApiResponse::errorResponse(false, 'خطأ: ' . $ex->getMessage());
+        }
+    }
+
+
+    // Admin
+ public function index(Request $request)
+    {
+        $validated = $request->validate([
+            'user' => 'required|in:office,marketer,bankEmployee',
+        ]);
+
+        $users = User::where('role', $validated['user'])
+            ->whereHas('subscription')
+            ->with('bank')
+            ->get();
+
+        return ApiResponse::sendResponse(
+            true,
+            'Data Retrieved Successfully',
+            CustomerResource::collection($users)
+        );
+    }
+public function bankUsers(Bank $bank)
+{
+    $users = User::where('bank_id', $bank->id)
+        ->whereHas('subscription', function ($query) {
+            $query->where('paid', 'paid')
+                  ->whereDate('date_subscribe', '>=', now()->subDays(30));
+        })
+        ->with(['subscription' => function ($query) {
+            $query->where('paid', 'paid')
+                  ->whereDate('date_subscribe', '>=', now()->subDays(30));
+        }])
+        ->get();
+
+    return ApiResponse::sendResponse(true, 'Data Retrieve Successfully', [
+        'bank' => $bank,
+        'users' => $users
+    ]);
+}
+
+
+
+
+    // This method remove from api
+//     public function subscriptionsUser(User $user)
+// {
+//     // جلب آخر اشتراك
+//     $lastSubscription = Subscription::where('user_id', $user->id)
+//         ->latest()
+//         ->first();
+
+//     // جلب العقارات
+//     $realEstates = RealEstate::where('user_id', $user->id)->get();
+
+//     // تجهيز البيانات
+//     $data = [
+//         'user' => $user,
+//         'real_estates' => $realEstates,
+//         'last_subscription' => $lastSubscription,
+//     ];
+
+//     return ApiResponse::sendResponse(true, 'Data retrieved successfully', $data);
+// }
 
 
 }

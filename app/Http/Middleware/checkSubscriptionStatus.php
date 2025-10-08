@@ -12,34 +12,33 @@ class CheckSubscriptionStatus
     {
         $user = $request->user();
 
-        // الأدوار التي تخضع للاشتراك
         $subscribedRoles = ['marketer', 'office', 'bankEmployee'];
 
-        // إذا كان الدور غير خاضع للاشتراك، كمل عادي
         if (!in_array($user->role, $subscribedRoles)) {
             return $next($request);
         }
 
-        // إذا لم يكن لديه تاريخ اشتراك
-        if (!$user->date_subscribe) {
+        if (is_null($user->date_subscribe)) {
             return $this->denyResponse($user->role);
         }
 
-        $daysPassed = now()->diffInDays($user->date_subscribe);
+        $daysPassed = now()->diffInDays($user->date_subscribe, true);
+        $duration   = 30;
 
-        if ($daysPassed >= 30) {
+        if ($daysPassed >= $duration) {
             return $this->denyResponse($user->role);
         }
 
         return $next($request);
     }
 
+
     protected function denyResponse(string $role): Response
     {
         if ($role === 'bankEmployee') {
             return response()->json([
                 'status' => false,
-                'message' => 'انتهى اشتراكك. لا يمكنك طلب السلفة حتى تجدد الاشتراك.',
+                'message' => 'انتهى اشتراكك. لا يمكنك قبول السلفة حتى تجدد الاشتراك.',
             ], 403);
         }
 

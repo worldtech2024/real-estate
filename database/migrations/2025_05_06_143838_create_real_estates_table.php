@@ -13,8 +13,9 @@ return new class extends Migration {
         Schema::create('real_estates', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('category_id')->constrained()->cascadeOnDelete();
-            $table->double('buildNumber')->unique();
+            $table->foreignId('category_id')->nullable()->constrained()->nullOnDelete();
+            $table->foreignId('deal_id')->nullable()->constrained()->nullOnDelete();
+            $table->double('buildOfRealEstate')->unique();
             $table->string('title');
             $table->string('description');
             $table->enum('type', ['sale', 'rent']);

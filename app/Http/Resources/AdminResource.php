@@ -18,7 +18,9 @@ class AdminResource extends JsonResource
             'name' => $this->name,
             'phone' => $this->phone,
             'email' => $this->email,
-            'image' => $this->image,
+           'image'        => $this->image
+                ? asset('storage/' . $this->image)
+                : asset('storage/user.png'),
             'role' => $this->role,
             'status' => $this->status,
             'token' => $this->token,

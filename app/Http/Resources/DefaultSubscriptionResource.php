@@ -15,8 +15,9 @@ class DefaultSubscriptionResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
+            'id' => $this->id,
             'amount' => $this->amount,
-            'type' => $this->type
+            'type' => $this->type,
         ];
     }
 }

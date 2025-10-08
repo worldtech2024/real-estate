@@ -8,6 +8,7 @@ use App\Models\Admin;
 use App\Mail\AuthMail;
 use App\Trait\ApiResponse;
 use Illuminate\Http\Request;
+use App\Trait\UploadFileTrait;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
 use Illuminate\Support\Facades\Auth;
@@ -15,12 +16,13 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use App\Http\Resources\AdminResource;
 use Illuminate\Support\Facades\Storage;
+use App\Http\Resources\CustomerResource;
 use App\Http\Requests\AdminProfileRequest;
 use App\Http\Requests\User\UserProfileRequest;
 
 class AuthAdminController extends Controller
 {
-    
+
      public function register(Request $request)
     {
         $request->validate([
@@ -30,8 +32,8 @@ class AuthAdminController extends Controller
             'role'     => 'required|string|in:admin,superAdmin',
             'password' => 'required|string|min:8',
         ]);
-        
-       
+
+
         try {
             $data             = $request->all();
             $data['password'] = Hash::make($data['password']);
@@ -156,7 +158,7 @@ class AuthAdminController extends Controller
     public function profile()
     {
         $user = Auth::guard('admin')->user();
-        return ApiResponse::sendResponse(true, 'Data Retrieve Successfully', new UserResource($user));
+        return ApiResponse::sendResponse(true, 'Data Retrieve Successfully', new CustomerResource($user));
     }
     public function updateProfile(AdminProfileRequest $request)
     {
@@ -164,22 +166,17 @@ class AuthAdminController extends Controller
         $user = Auth::guard('admin')->user();
         $data = $request->validated();
 
-        if (!isset($data['image']) || $data['image'] === null) {
-            unset($data['image']);
-        } elseif ($request->hasFile('image') && $request->file('image')->isValid()) {
-            $file = $request->file('image');
-            $path = 'uploads/images/admins';
-
-            if (!empty($user->image)) {
-                $oldImagePath = str_replace('storage/', '', $user->image);
-                if (Storage::disk('public')->exists($oldImagePath)) {
-                    Storage::disk('public')->delete($oldImagePath);
-                }
+         if ($request->hasFile('image') && $request->file('image')->isValid()) {
+            if (! empty($user->image)) {
+                UploadFileTrait::delete($user->image);
             }
 
-            $uploadedFilePath = $file->store($path, 'public');
-            $data['image'] = 'storage/' . $uploadedFilePath;
+            $uploadedPath  = UploadFileTrait::store($request->file('image'), 'uploads/images/users');
+            $data['image'] = $uploadedPath;
+        } else {
+            unset($data['image']);
         }
+
 
         if (!isset($data['password']) || empty($data['password'])) {
             unset($data['password']);
@@ -189,7 +186,7 @@ class AuthAdminController extends Controller
 
         $user->update($data);
 
-        return ApiResponse::sendResponse(true, 'Data Updated Successfully', new UserResource($user));
+        return ApiResponse::sendResponse(true, 'Data Updated Successfully', new CustomerResource($user));
     }
 
 

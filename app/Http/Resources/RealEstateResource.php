@@ -3,7 +3,7 @@
 namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
-use App\Http\Resources\UserResource;
+use App\Http\Resources\DealResource;
 use App\Http\Resources\GalleryResource;
 use App\Http\Resources\CategoryResource;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -19,9 +19,7 @@ class RealEstateResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'user' => new UserResource($this->user),
-            'category' => new CategoryResource($this->category),
-            'images' => GalleryResource::collection($this->galleries),
+            'buildOfRealEstate' => $this->buildOfRealEstate,
             'title- ' => $this->title,
             'description' => $this->description,
             'type' => $this->type,
@@ -40,11 +38,15 @@ class RealEstateResource extends JsonResource
             'status' => $this->status,
             'views' => $this->views,
             'siteRequest' => $this->siteRequest,
-            'features' => $this->features,
             'rentType' => $this->rentType,
             'rentPrice' => $this->rentPrice,
             'rentDuration' => $this->rentDuration,
-            'electronicPdf' => $this->electronicPdf,
+            'electronicPdf' => asset('storage/' . $this->electronicPdf),
+            'features' => $this->features,
+            'user' => new CustomerResource($this->user),
+            'category' => new CategoryResource($this->category),
+            'deal' => new DealResource($this->deal),
+            'images' => GalleryResource::collection($this->galleries),
         ];
     }
 }

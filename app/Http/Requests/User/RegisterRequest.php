@@ -47,6 +47,11 @@ class RegisterRequest extends FormRequest
             'password' => 'required|string|min:8|confirmed',
             'address' => 'required|string|min:3',
             'role' => 'required|in:user,office,marketer,owner,bankEmployee,company',
+            'bank_id' => 'required_if:role,bankEmployee|exists:banks,id',
+            'city' => 'required|string|min:3',
+            'region' => 'required|string|min:3',
+            'neighborhood' => 'required|string|min:3',
+            
         ];
     }
 }

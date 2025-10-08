@@ -15,6 +15,7 @@ return new class extends Migration {
             $table->string('name');
             $table->string('image');
             $table->string('city');
+            $table->enum('status', ['active', 'block'])->default('active');
             $table->timestamps();
         });
     }

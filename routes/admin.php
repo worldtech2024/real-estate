@@ -1,17 +1,16 @@
 <?php
 
-use Illuminate\Http\Request;
-use GPBMetadata\Google\Api\Auth;
 use App\Http\Middleware\EnsureAdmin;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Api\BankController;
 use App\Http\Controllers\Api\DealController;
 use App\Http\Controllers\Api\CategoryController;
+use App\Http\Controllers\Api\ComplainController;
+use App\Http\Controllers\Api\CustomerController;
 use App\Http\Controllers\Api\AuthAdminController;
+use App\Http\Controllers\Api\RealEstateController;
 use App\Http\Controllers\Api\SubscriptionController;
-
-
-
-
+use App\Http\Controllers\Api\DefaultSubscriptionController;
 
 Route::post('/login', [AuthAdminController::class, 'login']);
 Route::post('/register', [AuthAdminController::class, 'register']);
@@ -30,21 +29,33 @@ Route::middleware(EnsureAdmin::class)->group(function () {
     Route::apiResource('categories', CategoryController::class);
 
     // -----------------------Deals----------------------------
-    Route::get('/deals/owners', [DealController::class, 'owners']);
-    Route::get('/deals/companies', [DealController::class, 'companies']);
-    Route::post('/deals/{user}', [DealController::class, 'store']);
-    Route::delete('/deals/{deal}', [DealController::class, 'destroy']);
+    Route::apiResource('deals', DealController::class);
     Route::get('/deals/user/{user}', [DealController::class, 'dealsUser']);
-    Route::get('/deals/commissions/{user}', [DealController::class, 'commissions']);
-    Route::put('/deals/commissions/{user}', [DealController::class, 'UpdateCommission']);
 
+    // -----------------------Customers----------------------------
+    Route::get('customers', [CustomerController::class, 'index']);
+    Route::get('customers/{user}', [CustomerController::class, 'show']);
 
+    // -----------------------DefaultSubscription----------------------------
+    Route::apiResource('default-subscriptions', DefaultSubscriptionController::class);
 
     // -----------------------Subscription----------------------------
-    Route::get('/subscriptions/office', [SubscriptionController::class, 'offices']);
-    Route::get('/subscriptions/marketers', [SubscriptionController::class, 'marketers']);
-    Route::get('/subscriptions/bank-employees ', [SubscriptionController::class, 'bankEmployees']);
-    Route::post('/subscriptions', [SubscriptionController::class, 'store']);
-    Route::get('/subscriptions', [SubscriptionController::class, 'subscriptions']);
-    Route::put('/subscriptions/{defaultSubscription}', [SubscriptionController::class, 'update']);
+    Route::get('/subscriptions', [SubscriptionController::class, 'index']);
+    Route::get('/bank/users/subscriptions/{bank}', [SubscriptionController::class, 'bankUsers']);
+
+
+    // -----------------------Complains----------------------------
+    Route::get('/complains', [ComplainController::class, 'index']);
+    Route::put('/complains/{complain}', [ComplainController::class, 'reply']);
+
+    // -----------------------Bank----------------------------
+    Route::get('/banks', [BankController::class, 'index']);
+    Route::get('/banks/{bank}', [BankController::class, 'show']);
+    Route::post('/banks', [BankController::class, 'store']);
+    Route::put('/banks/{bank}', [BankController::class, 'update']);
+
+
+        Route::put('/real-estate/{realEstate}', [RealEstateController::class, 'update']);
+
+
 });

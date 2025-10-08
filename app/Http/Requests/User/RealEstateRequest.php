@@ -3,6 +3,7 @@
 namespace App\Http\Requests\User;
 
 use Illuminate\Support\Facades\App;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Validation\ValidationException;
@@ -25,8 +26,7 @@ class RealEstateRequest extends FormRequest
 
             $response = response()->json([
                 'status' => false,
-                'message' => $message,
-                'errors' => $validator->errors()->all(),
+                'message' => $validator->errors()->all(),
             ], 422);
 
             throw new HttpResponseException($response);
@@ -40,7 +40,7 @@ class RealEstateRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
+        $rules = [
             'category_id' => 'required|exists:categories,id',
             'title' => 'required|string|max:255',
             'description' => 'required|string',
@@ -54,9 +54,7 @@ class RealEstateRequest extends FormRequest
             'neighborhood' => 'required|string',
             'street' => 'required|string',
             'buildingNumber' => 'required|integer',
-            'commission' => 'required|numeric',
             'area' => 'required|integer',
-            'status' => 'required|in:sold,reserved,available',
             'features' => 'required|min:4',
             'features.*' => 'required|string',
             'rentType' => 'required_if:type,rent|in:day,month,year',
@@ -66,5 +64,15 @@ class RealEstateRequest extends FormRequest
             'images' => 'required|array',
             'images.*' => 'image|mimes:jpeg,png,jpg,webp',
         ];
+
+        if (Auth::user()->role === 'owner' || Auth::user()->role === 'company') {
+            $rules['deal_id'] = 'required|exists:deals,id';
+        }
+
+        if (Auth::user()->role === 'office' || Auth::user()->role === 'marketer') {
+            $rules['commission'] = 'required|numeric';
+        }
+
+        return $rules;
     }
 }

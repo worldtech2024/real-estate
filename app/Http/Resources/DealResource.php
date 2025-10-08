@@ -3,8 +3,8 @@
 namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
-use App\Http\Resources\UserResource;
 use App\Http\Resources\CategoryResource;
+use App\Http\Resources\RealEstateResource;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 class DealResource extends JsonResource
@@ -18,9 +18,10 @@ class DealResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'user' => new UserResource($this->whenLoaded('user')),
+            'amount' => $this->amount,
             'category' => new CategoryResource($this->whenLoaded('category')),
-            'amount' => $this->amount
+            'user' => new CustomerResource($this->whenLoaded('user')),
+            'realEstate' => new RealEstateResource($this->whenLoaded('realEstate')),
         ];
     }
 

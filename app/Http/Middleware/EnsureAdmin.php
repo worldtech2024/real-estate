@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Trait\ApiResponse;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -21,6 +22,6 @@ class EnsureAdmin
             return $next($request);
         }
 
-        return response()->json(['status' => false, 'message' => 'Unauthenticated']);
+        return ApiResponse::errorResponse(false, 'Unauthenticated');
     }
 }

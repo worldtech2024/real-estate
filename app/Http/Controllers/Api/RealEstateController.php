@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Models\Deal;
 use App\Models\FilterSave;
 use App\Models\RealEstate;
 use App\Trait\ApiResponse;
@@ -53,27 +54,38 @@ class RealEstateController extends Controller
 
     public function store(RealEstateRequest $request)
     {
-        $data = $request->validated();
         $user = Auth::user();
-        $data['user_id'] = $user->id;
 
-        // حساب وإضافة totalPrice
-        $data['totalPrice'] = $data['price'] + ($data['price'] * ($data['commission'] / 100));
+        $allowedCategories = Deal::where('user_id', $user->id)
+            ->pluck('category_id')
+            ->toArray();
 
-        // تخزين ملف PDF
-        if ($request->hasFile('electronicPdf')) {
-            $data['electronicPdf'] = UploadFileTrait::store($request->file('electronicPdf'), 'uploads/pdfs/realEstates');
-            $data['electronicPdf'] = 'storage/' . $data['electronicPdf'];
+        if (empty($allowedCategories)) {
+            return ApiResponse::errorResponse(false, 'You must have at least one paid deal with admin before adding real estate');
         }
 
-        // إنشاء العقار
+        if (! in_array($request->category_id, $allowedCategories)) {
+            return ApiResponse::errorResponse(false, 'You are not allowed to add real-estate in this category');
+        }
+
+        if ($request->deal_id && Deal::find($request->deal_id)->user_id !== $user->id) {
+            return ApiResponse::errorResponse(false, 'You are not allowed to add real-estate in this deal');
+        }
+
+        $data = $request->validated();
+        $data['user_id'] = $user->id;
+
+        $data['commission'] = Deal::find($data['deal_id'])->amount;
+        $data['totalPrice'] = $data['price'] + ($data['price'] * ($data['commission']  / 100));
+
+        if ($request->hasFile('electronicPdf')) {
+            $data['electronicPdf'] = UploadFileTrait::store($request->file('electronicPdf'), 'uploads/pdfs/realEstates');
+        }
         $realEstate = RealEstate::create($data);
 
-        // رفع الصور في جدول galleries
         if ($request->hasFile('images')) {
             foreach ($request->file('images') as $image) {
                 $storedPath = UploadFileTrait::store($image, 'uploads/images/realEstates');
-                $storedPath = 'storage/' . $storedPath;
                 $realEstate->galleries()->create([
                     'image' => $storedPath,
                 ]);
@@ -117,7 +129,7 @@ class RealEstateController extends Controller
         }
 
 
-        return ApiResponse::sendResponse(true, 'Data Retrieve Successfully', $realEstate);
+        return ApiResponse::sendResponse(true, 'Data Retrieve Successfully', new RealEstateResource($realEstate));
     }
 
     public function filter(Request $request)
@@ -225,4 +237,12 @@ class RealEstateController extends Controller
         return ApiResponse::sendResponse(true, 'Filter deleted successfully');
     }
 
+    public function update(Request $request , RealEstate $realEstate)
+    {
+        $data = $request->validate([
+            'status' => 'required|in:sold,reserved,available',
+        ]);
+        $realEstate->update($data);
+        return ApiResponse::sendResponse(true, 'Data Updated Successfully', new RealEstateResource($realEstate));
+    }
 }

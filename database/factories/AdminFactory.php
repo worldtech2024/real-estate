@@ -18,9 +18,13 @@ class AdminFactory extends Factory
     public function definition(): array
     {
         return [
-            'name' => 'admin2',
-            'phone' => '01140374362',
-            'email' => 'mhmdhnfy783@gmail.com',
+            // 'name' => 'admin',
+            // 'phone' => '01004285088',
+            // 'email' => 'mahmoudadela413@gmail.com',
+            // 'password' => Hash::make('12345678'),
+            'name' => 'admin',
+            'phone' => '01061164326',
+            'email' => 'mahmoudzakarya130@gmail.com',
             'password' => Hash::make('12345678'),
         ];
     }

@@ -16,8 +16,7 @@ class GalleryResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'image' => $this->image,
-            'realEstate_id' => $this->realEstate_id,
+            'image' => asset('storage/' . $this->image),
         ];
     }
 }

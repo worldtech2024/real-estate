@@ -13,7 +13,8 @@ return new class extends Migration {
         Schema::create('complains', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->text('description');
+            $table->text('message');
+            $table->string('reply')->nullable();
             $table->timestamps();
         });
     }

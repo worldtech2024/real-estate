@@ -1,5 +1,4 @@
 <?php
-
 namespace App\Trait;
 
 use Illuminate\Http\UploadedFile;
@@ -13,12 +12,14 @@ trait UploadFileTrait
         return $path;
     }
 
-    public static function delete(string $path)
+    public static function delete(string $path): bool
     {
-        if (Storage::exists('public/' . $path)) {
-            Storage::delete('public/' . $path);
+        if (Storage::disk('public')->exists($path)) {
+            Storage::disk('public')->delete($path);
             return true;
         }
+
         return false;
     }
+
 }

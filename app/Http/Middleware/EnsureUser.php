@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use Closure;
+use App\Trait\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
@@ -21,6 +22,7 @@ class EnsureUser
             return $next($request);
         }
 
-        return response()->json(['status' => false, 'message' => 'Unauthenticated']);
+               return ApiResponse::errorResponse(false, 'Unauthenticated');
+
     }
 }

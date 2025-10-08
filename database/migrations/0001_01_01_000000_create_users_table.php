@@ -4,9 +4,8 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-use function Laravel\Prompts\table;
-
-return new class extends Migration {
+return new class extends Migration
+{
     /**
      * Run the migrations.
      */
@@ -20,7 +19,9 @@ return new class extends Migration {
             $table->string('email')->unique();
             $table->string('password');
             $table->string('image')->nullable();
-            $table->string('address');
+            $table->string('city')->nullable();
+            $table->string('region')->nullable();
+            $table->string('neighborhood')->nullable();
             $table->boolean('is_verify')->default(false);
             $table->integer('otp');
             $table->enum('role', ['user', 'office', 'marketer', 'owner', 'bankEmployee', 'company']);
@@ -29,8 +30,8 @@ return new class extends Migration {
             $table->string('valNumber')->nullable();
             $table->string('nafazeNumber')->nullable();
             $table->enum('status', ['active', 'block'])->default('active');
-            $table->string('fcm_token')->nullable();
             $table->date('date_subscribe')->nullable();
+            $table->string('fcm_token')->nullable();
             $table->rememberToken();
             $table->timestamps();
         });

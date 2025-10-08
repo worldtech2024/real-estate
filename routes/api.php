@@ -4,6 +4,8 @@ use Illuminate\Http\Request;
 use App\Http\Middleware\EnsureUser;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\AuthUserController;
+use App\Http\Controllers\Api\ComplainController;
+use App\Http\Controllers\Api\FavoriteController;
 use App\Http\Middleware\checkSubscriptionStatus;
 use App\Http\Controllers\Api\RealEstateController;
 use App\Http\Controllers\Api\SubscriptionController;
@@ -17,26 +19,35 @@ Route::post('/resend-code', [AuthUserController::class, 'resetCode']);
 // -----------------------Auth----------------------------
 
 Route::middleware(EnsureUser::class)->group(function () {
+    // -----------------------Auth----------------------------
     Route::post('/logout', [AuthUserController::class, 'logout']);
     Route::get('/profile', [AuthUserController::class, 'profile']);
     Route::put('/profile', [AuthUserController::class, 'updateProfile']);
 
 
-    Route::get('/home', [RealEstateController::class, 'home']);
+    // -----------------------Real-Estate----------------------------
     Route::get('/real-estate/{realEstate}', [RealEstateController::class, 'show']);
+    Route::get('/home', [RealEstateController::class, 'home']);
     Route::get('/real-estates/filter', [RealEstateController::class, 'filter']);
     Route::post('/real-estates/save-filter', [RealEstateController::class, 'saveFilter']);
     Route::get('/user/filters', [RealEstateController::class, 'getSavedFilters']);
     Route::delete('/user/filters/{filterId}', [RealEstateController::class, 'deleteSavedFilter']);
-    // -----------------------Real-Estate----------------------------
 
 
     // -----------------------Subscription----------------------------
-    Route::get('/my-subscription', [SubscriptionController::class, 'mySubscription']);
+    Route::post('subscribe-renew', [SubscriptionController::class, 'checkOrCreateSubscription']);
+    Route::get('/my-subscriptions', [SubscriptionController::class, 'mySubscription']);
+
+
     Route::middleware(checkSubscriptionStatus::class)->group(function () {
+
+        // -----------------------Add Real-Estate----------------------------
         Route::post('/real-estate', [RealEstateController::class, 'store']);
-        // accept advance payment for bank employee
-        Route::put('/accept-advance-payment/{realEstate}', [RealEstateController::class, 'acceptAdvancePayment']);
+        //------------------- accept advance payment for bank employee-------
+        // Route::put('/accept-advance-payment/{realEstate}', [RealEstateController::class, 'acceptAdvancePayment']);
     });
 
+    Route::post('complains', [ComplainController::class, 'store']);
+
+    Route::apiResource('favorites', FavoriteController::class);
 });
